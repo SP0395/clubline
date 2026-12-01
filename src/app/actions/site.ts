@@ -376,7 +376,8 @@ export async function deleteMediaAction(formData: FormData) {
   if (!media) redirect("/dashboard/website?error=File%20not%20found");
   deleteRecord("media", id, context.tenantId);
   if (media.url.startsWith("/uploads/")) {
-    const filePath = path.join(process.cwd(), "public", media.url.replace(/^\//, ""));
+    const baseDir = process.env.VERCEL ? "/tmp" : path.join(process.cwd(), "public");
+    const filePath = path.join(baseDir, media.url.replace(/^\//, ""));
     await fs.unlink(filePath).catch(() => undefined);
   }
   await audit({ tenantId: context.tenantId, actor: context.user, action: "media.delete", target: media.name });

@@ -11,7 +11,8 @@ declare global {
   var __clublineSqlite: DatabaseSync | undefined;
 }
 
-const DB_DIR = path.join(process.cwd(), "data");
+const IS_VERCEL = !!process.env.VERCEL;
+const DB_DIR = IS_VERCEL ? "/tmp/clubline-data" : path.join(process.cwd(), "data");
 const DB_FILE = path.join(DB_DIR, "clubline.db");
 
 export function getDb(): DatabaseSync {

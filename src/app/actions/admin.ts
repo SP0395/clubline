@@ -442,7 +442,8 @@ export async function mediaAdminAction(formData: FormData) {
   const path = await import("node:path");
   deleteRecord("media", id, tenantId);
   if (media.url.startsWith("/uploads/")) {
-    await fs.unlink(path.join(process.cwd(), "public", media.url.replace(/^\//, ""))).catch(() => undefined);
+    const baseDir = process.env.VERCEL ? "/tmp" : path.join(process.cwd(), "public");
+    await fs.unlink(path.join(baseDir, media.url.replace(/^\//, ""))).catch(() => undefined);
   }
   await audit({ tenantId, actor: context.user, action: "media.admin_delete", target: media.name });
   revalidatePath("/admin/media");

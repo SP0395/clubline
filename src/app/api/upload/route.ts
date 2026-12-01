@@ -43,7 +43,9 @@ export async function POST(request: Request) {
       return jsonError(413, `This file would exceed your ${Math.round(limitMb / 1024)} GB storage limit. Delete media or upgrade your plan.`);
     }
 
-    const dir = path.join(process.cwd(), "public", "uploads", context.tenantId.replace(/[^a-zA-Z0-9_-]/g, ""));
+    const isVercel = !!process.env.VERCEL;
+    const baseDir = isVercel ? "/tmp/uploads" : path.join(process.cwd(), "public", "uploads");
+    const dir = path.join(baseDir, context.tenantId.replace(/[^a-zA-Z0-9_-]/g, ""));
     await fs.mkdir(dir, { recursive: true });
     const name = `${rid("media")}.${extension}`;
     const buffer = Buffer.from(await file.arrayBuffer());

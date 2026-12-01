@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const file = path.join(process.cwd(), "data", "clubline.db");
+const IS_VERCEL = !!process.env.VERCEL;
+const baseDir = IS_VERCEL ? "/tmp/clubline-data" : path.join(process.cwd(), "data");
+const file = path.join(baseDir, "clubline.db");
 for (const suffix of ["", "-wal", "-shm"]) {
   const target = `${file}${suffix}`;
   if (fs.existsSync(target)) fs.rmSync(target);
