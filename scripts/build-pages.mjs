@@ -156,7 +156,12 @@ export async function buildSnapshot({
   cpSync(join(nextDir, "static"), join(out, "_next", "static"), { recursive: true });
   if (existsSync("public")) cpSync("public", out, { recursive: true });
 
-  writeFileSync(join(out, "index.html"), rewritten);
+  // Hydration can put back links that the client rendered before the rewrite, so
+  // keep every root-relative link under the base path while the page is alive.
+  const linkFixer = `<script>(function(){var b=${JSON.stringify(basePath)};function f(){var as=document.querySelectorAll("a[href]");for(var i=0;i<as.length;i++){var h=as[i].getAttribute("href");if(h&&h.charAt(0)==="/"&&h!==b&&h.indexOf(b+"/")!==0){as[i].setAttribute("href",b+h)}}}f();document.addEventListener("DOMContentLoaded",f);new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["href"]})})()</script>`;
+  const page = rewritten.includes("</body>") ? rewritten.replace("</body>", `${linkFixer}</body>`) : rewritten + linkFixer;
+
+  writeFileSync(join(out, "index.html"), page);
   // GitHub Pages skips paths starting with an underscore unless Jekyll is off.
   writeFileSync(join(out, ".nojekyll"), "");
 

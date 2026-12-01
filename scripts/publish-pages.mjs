@@ -55,8 +55,8 @@ if (!existsSync(NEXT_BIN)) {
   process.exit(1);
 }
 
-// Links, chunks and router data must all resolve under /clubline.
-const buildEnv = { ...process.env, NEXT_DIST_DIR: NEXT_DIR, NEXT_BASE_PATH: BASE_PATH };
+// Chunks and CSS must resolve under /clubline, not the domain root.
+const buildEnv = { ...process.env, NEXT_DIST_DIR: NEXT_DIR, NEXT_ASSET_PREFIX: BASE_PATH };
 
 step(`Building Next.js into ${NEXT_DIR}`);
 run("node", [NEXT_BIN, "build"], { env: buildEnv });
@@ -74,7 +74,7 @@ server.stderr.on("data", (chunk) => {
 
 let snapshot;
 try {
-  const origin = `http://127.0.0.1:${PORT}${BASE_PATH}`;
+  const origin = `http://127.0.0.1:${PORT}`;
   if (!(await waitForServer(`${origin}/`))) {
     console.error(`The production server never answered on ${origin}/.`);
     if (serverErrors.trim()) console.error(serverErrors.trim());
