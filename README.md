@@ -46,6 +46,10 @@ Sessions are **stateless signed cookies** (`SESSION_SECRET`, falling back to
 `SUPER_ADMIN_PASSWORD`), because Vercel runs several isolated instances and each has
 its own `/tmp` database. Set `SESSION_SECRET` to a long random string in production.
 
+`/login` shows a copy-ready **Demo access** panel with the super admin and the
+Lakeside United demo client. The super admin password is masked once
+`SUPER_ADMIN_PASSWORD` is set; set `HIDE_LOGIN_HINTS=1` to hide the panel entirely.
+
 ## Scripts
 
 | Command | Purpose |

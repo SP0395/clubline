@@ -23,11 +23,33 @@ function demoAccountsEnabled(): boolean {
   return process.env.NODE_ENV !== "production" || process.env.SHOW_DEMO_ACCOUNTS === "1";
 }
 
+/**
+ * A short, copy-ready credentials panel for the deployed demo. The super admin
+ * password is only printed when it is still the seeded default; once
+ * SUPER_ADMIN_PASSWORD is configured it is masked so the production credential
+ * is never exposed on a public page.
+ */
+function loginHints() {
+  if (process.env.HIDE_LOGIN_HINTS === "1") return null;
+  return {
+    superAdmin: {
+      email: (process.env.SUPER_ADMIN_EMAIL ?? "").trim().toLowerCase() || "admin@clubline.app",
+      password: process.env.SUPER_ADMIN_PASSWORD ? "••••••••" : "Admin123!",
+    },
+    client: {
+      label: "Lakeside United SC",
+      email: "owner@lakesideunited.com",
+      password: "Demo1234!",
+    },
+  };
+}
+
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const session = await readSession();
   if (session) redirect(session.user.role === "super_admin" ? "/admin" : "/dashboard");
   await searchParams;
   const showDemoAccounts = demoAccountsEnabled();
+  const hints = loginHints();
 
   return (
     <div className="grid min-h-screen bg-ink lg:grid-cols-[1.05fr_0.95fr]">
@@ -97,6 +119,34 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <div className="mt-6">
             <LoginForm />
           </div>
+
+          {hints && (
+            <div className="mt-7 rounded-xl border border-edge bg-ink-2 p-4">
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-moss">Demo access</p>
+                <span className="rounded-full border border-edge px-2 py-0.5 text-[9px] uppercase tracking-[0.1em] text-moss">Copy &amp; sign in</span>
+              </div>
+              <div className="mt-3 grid gap-2">
+                <div className="rounded-lg border border-edge/70 px-3 py-2">
+                  <p className="text-[12px] font-semibold text-chalk">
+                    Super admin <span className="ml-1 text-[10px] font-normal text-moss">platform console</span>
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-moss">{hints.superAdmin.email}</p>
+                  <p className="font-mono text-[11px] text-chalk">{hints.superAdmin.password}</p>
+                </div>
+                <div className="rounded-lg border border-edge/70 px-3 py-2">
+                  <p className="text-[12px] font-semibold text-chalk">
+                    {hints.client.label} <span className="ml-1 text-[10px] font-normal text-moss">client dashboard</span>
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-moss">{hints.client.email}</p>
+                  <p className="font-mono text-[11px] text-chalk">{hints.client.password}</p>
+                </div>
+              </div>
+              <p className="mt-3 text-[10px] leading-relaxed text-moss/70">
+                Demo tenants are recreated on every deployment, so changes made here do not persist.
+              </p>
+            </div>
+          )}
 
           {showDemoAccounts && (
             <div className="mt-7 border-t border-edge pt-5">
