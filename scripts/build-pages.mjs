@@ -14,8 +14,9 @@ if (!res.ok) {
 }
 const html = await res.text();
 
-// Point every root-relative URL at the GitHub Pages project path.
-const rewritten = html.replace(/(["'(])\/(?!\/)/g, `$1${BASE_PATH}/`);
+// Point every root-relative URL at the GitHub Pages project path. The lookahead
+// keeps self-closing tags such as `charSet="utf-8"/>` out of the rewrite.
+const rewritten = html.replace(/(["'(])\/(?![/>])/g, `$1${BASE_PATH}/`);
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
