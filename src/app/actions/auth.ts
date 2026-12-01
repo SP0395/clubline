@@ -221,13 +221,15 @@ export async function stopImpersonationAction() {
 }
 
 export async function demoLoginAction(formData: FormData) {
+  if (process.env.NODE_ENV === "production" && process.env.SHOW_DEMO_ACCOUNTS !== "1") redirect("/login");
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   const user = userByEmail(email);
-  if (!user || !verifyPassword(password, user.passwordHash)) redirect("/login?error=demo");
+  // The platform console is never reachable through the one-click demo buttons.
+  if (!user || user.role === "super_admin" || !verifyPassword(password, user.passwordHash)) redirect("/login?error=demo");
   await createSession(user.id);
   await audit({ tenantId: null, actor: user, action: "auth.login", target: user.email, detail: "Demo account sign-in" });
-  redirect(user.role === "super_admin" ? "/admin" : "/dashboard");
+  redirect("/dashboard");
 }
 
 export async function saveTenantProfileAction(formData: FormData) {

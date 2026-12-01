@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { storageDir } from "@/lib/storage";
 import { SCHEMA_SQL } from "./schema";
 import { runMigrations } from "./migrations";
-import { seedDatabase, syncTemplateCatalog } from "./seed";
+import { seedDatabase, syncTemplateCatalog, ensureSuperAdmin } from "./seed";
 import { syncDemoShowcase } from "./demo-showcase";
 
 declare global {
@@ -31,6 +31,7 @@ export function getDb(): DatabaseSync {
 
   const row = db.prepare("SELECT COUNT(*) AS n FROM tenants").get() as { n: number } | undefined;
   if (!row || row.n === 0) seedDatabase();
+  ensureSuperAdmin();
   syncTemplateCatalog();
   syncDemoShowcase();
 

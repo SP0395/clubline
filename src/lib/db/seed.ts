@@ -1,5 +1,5 @@
 import { insertRecord, pagesByWebsite, updateRecord, websiteByTenant } from "@/lib/db/repo";
-import { hashPassword } from "@/lib/auth/password";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { defaultSettings, installTemplate, publishPage } from "@/lib/services/site";
 import { getTemplateSeed, TEMPLATE_SEEDS } from "@/lib/templates/catalog";
 import { PLANS } from "@/lib/plans";
@@ -8,6 +8,52 @@ import type { Branding, PlanKey, SectionType, Theme } from "@/lib/types";
 
 const DAY = 864e5;
 const now = Date.now();
+
+/**
+ * The platform super admin is created from the SUPER_ADMIN_* environment
+ * variables so a deployment never has to ship a known password in the repo.
+ * Serverless hosts start with an empty database on every cold start, so the
+ * account is reconciled on each boot by `ensureSuperAdmin()`.
+ */
+export function superAdminConfig(): { email: string; password: string; name: string } {
+  return {
+    email: (process.env.SUPER_ADMIN_EMAIL ?? "").trim().toLowerCase() || "admin@clubline.app",
+    password: process.env.SUPER_ADMIN_PASSWORD || "Admin123!",
+    name: (process.env.SUPER_ADMIN_NAME ?? "").trim() || "Avery Cole",
+  };
+}
+
+/** Creates the configured super admin if missing, and keeps it active. */
+export function ensureSuperAdmin(): void {
+  const { email, password, name } = superAdminConfig();
+  const existing = all<{ id: string; role: string; status: string; passwordHash: string }>(
+    "SELECT id, role, status, password_hash AS passwordHash FROM users WHERE email = ?",
+    [email],
+  )[0];
+
+  if (!existing) {
+    insertRecord("users", {
+      email,
+      name,
+      passwordHash: hashPassword(password),
+      role: "super_admin",
+      status: "active",
+      createdAt: nowIso(),
+    });
+    return;
+  }
+
+  const patch: Record<string, unknown> = {};
+  if (existing.role !== "super_admin") patch.role = "super_admin";
+  if (existing.status !== "active") patch.status = "active";
+  // Keep the password in sync when it is explicitly configured, so rotating
+  // SUPER_ADMIN_PASSWORD takes effect on the next boot.
+  if (process.env.SUPER_ADMIN_PASSWORD && !verifyPassword(password, existing.passwordHash)) {
+    patch.passwordHash = hashPassword(password);
+  }
+  if (Object.keys(patch).length) updateRecord("users", existing.id, patch);
+}
+
 
 function at(offsetDays: number, hour = 18, minute = 0): string {
   const date = new Date(now + offsetDays * DAY);
@@ -307,10 +353,11 @@ export function syncTemplateCatalog(): void {
 }
 
 export function seedDatabase(): void {
+  const admin = superAdminConfig();
   insertRecord("users", {
-    email: "admin@clubline.app",
-    name: "Avery Cole",
-    passwordHash: hashPassword("Admin123!"),
+    email: admin.email,
+    name: admin.name,
+    passwordHash: hashPassword(admin.password),
     role: "super_admin",
     status: "active",
     createdAt: iso(-220),

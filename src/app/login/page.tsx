@@ -10,7 +10,6 @@ import { TEMPLATE_SEEDS } from "@/lib/templates/catalog";
 export const metadata: Metadata = { title: "Sign in — Clubline" };
 
 const DEMO_ACCOUNTS = [
-  { label: "Super admin", email: "admin@clubline.app", password: "Admin123!", detail: "Platform overview, customers, billing, audit" },
   { label: "Lakeside United SC", email: "owner@lakesideunited.com", password: "Demo1234!", detail: "Pro plan · soccer club · multi-page" },
   { label: "Summit Hoops Academy", email: "director@summithoops.com", password: "Demo1234!", detail: "Growth plan · basketball academy" },
   { label: "Pine Valley Little League", email: "admin@pinevalleylittleleague.org", password: "Demo1234!", detail: "Starter plan · single-page baseball site" },
@@ -18,10 +17,17 @@ const DEMO_ACCOUNTS = [
   { label: "Gulf Coast Classic", email: "ops@gulfcoastclassic.com", password: "Demo1234!", detail: "Pro plan · tournament with bracket" },
 ];
 
+// One-click demo sign-in is a development convenience. Production builds only
+// show it when SHOW_DEMO_ACCOUNTS=1 is set explicitly.
+function demoAccountsEnabled(): boolean {
+  return process.env.NODE_ENV !== "production" || process.env.SHOW_DEMO_ACCOUNTS === "1";
+}
+
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const session = await readSession();
   if (session) redirect(session.user.role === "super_admin" ? "/admin" : "/dashboard");
   await searchParams;
+  const showDemoAccounts = demoAccountsEnabled();
 
   return (
     <div className="grid min-h-screen bg-ink lg:grid-cols-[1.05fr_0.95fr]">
@@ -92,36 +98,38 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <LoginForm />
           </div>
 
-          <div className="mt-7 border-t border-edge pt-5">
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-moss">Demo accounts</p>
-              <span className="rounded-full border border-edge px-2 py-0.5 text-[9px] uppercase tracking-[0.1em] text-moss">One click</span>
+          {showDemoAccounts && (
+            <div className="mt-7 border-t border-edge pt-5">
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-moss">Demo accounts</p>
+                <span className="rounded-full border border-edge px-2 py-0.5 text-[9px] uppercase tracking-[0.1em] text-moss">One click</span>
+              </div>
+              <div className="mt-3 grid gap-1.5">
+                {DEMO_ACCOUNTS.map((account) => (
+                  <form key={account.email} action={demoLoginAction}>
+                    <input type="hidden" name="email" value={account.email} />
+                    <input type="hidden" name="password" value={account.password} />
+                    <button
+                      type="submit"
+                      className="group flex w-full items-center gap-3 rounded-lg border border-edge bg-ink-2 px-3 py-2 text-left transition hover:border-volt/40 hover:bg-panel/50"
+                    >
+                      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-panel text-moss transition group-hover:text-volt">
+                        <Icon name="globe" size={14} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[12px] font-semibold text-chalk">{account.label}</span>
+                        <span className="block truncate text-[10px] text-moss">{account.detail}</span>
+                      </span>
+                      <Icon name="arrow" size={13} className="text-moss transition group-hover:text-volt" />
+                    </button>
+                  </form>
+                ))}
+              </div>
+              <p className="mt-3 text-[10px] leading-relaxed text-moss/70">
+                Demo passwords: Demo1234! for client accounts.
+              </p>
             </div>
-            <div className="mt-3 grid gap-1.5">
-              {DEMO_ACCOUNTS.map((account) => (
-                <form key={account.email} action={demoLoginAction}>
-                  <input type="hidden" name="email" value={account.email} />
-                  <input type="hidden" name="password" value={account.password} />
-                  <button
-                    type="submit"
-                    className="group flex w-full items-center gap-3 rounded-lg border border-edge bg-ink-2 px-3 py-2 text-left transition hover:border-volt/40 hover:bg-panel/50"
-                  >
-                    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-panel text-moss transition group-hover:text-volt">
-                      <Icon name={account.label === "Super admin" ? "shield" : "globe"} size={14} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12px] font-semibold text-chalk">{account.label}</span>
-                      <span className="block truncate text-[10px] text-moss">{account.detail}</span>
-                    </span>
-                    <Icon name="arrow" size={13} className="text-moss transition group-hover:text-volt" />
-                  </button>
-                </form>
-              ))}
-            </div>
-            <p className="mt-3 text-[10px] leading-relaxed text-moss/70">
-              Demo passwords: Admin123! for the platform console, Demo1234! for client accounts.
-            </p>
-          </div>
+          )}
         </div>
       </div>
     </div>

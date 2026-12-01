@@ -26,6 +26,22 @@ Because serverless filesystems are ephemeral and not shared between instances, t
 database and uploads reset on cold starts. Use a managed database and object storage
 for durable production data.
 
+### Super admin on Vercel
+
+The platform super admin is created/reconciled on every boot from:
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `SUPER_ADMIN_EMAIL` | `admin@clubline.app` | Login email (username) |
+| `SUPER_ADMIN_PASSWORD` | `Admin123!` | Set this in production; rotate by changing it |
+| `SUPER_ADMIN_NAME` | `Avery Cole` | Display name |
+
+Set them in **Vercel → Project → Settings → Environment Variables (Production)** and
+redeploy. `SUPER_ADMIN_PASSWORD` is re-hashed on boot if it changed, so rotating the
+variable is enough. The one-click demo logins on `/login` are hidden in production
+builds unless `SHOW_DEMO_ACCOUNTS=1`; the platform console can never be reached
+through them.
+
 ## Scripts
 
 | Command | Purpose |
@@ -40,7 +56,7 @@ for durable production data.
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Super admin | `admin@clubline.app` | `Admin123!` |
+| Super admin | `SUPER_ADMIN_EMAIL` (default `admin@clubline.app`) | `SUPER_ADMIN_PASSWORD` (default `Admin123!`) |
 | Tenant owner (Pro) | `owner@lakesideunited.com` | `Demo1234!` |
 | Tenant owner (Growth) | `director@summithoops.com` | `Demo1234!` |
 | Tenant owner (Starter) | `admin@pinevalleylittleleague.org` | `Demo1234!` |
