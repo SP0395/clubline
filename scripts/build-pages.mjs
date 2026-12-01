@@ -16,10 +16,11 @@ const escapeHtml = (value) =>
   value.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
 
 /** Internal links the landing page points at, with query strings dropped. */
-function appRoutes(html) {
+function appRoutes(html, prefix = "") {
   const routes = new Set();
   for (const match of html.matchAll(/href="\/(?!\/)([^"?#]*)/g)) {
-    const path = match[1].replace(/\/+$/, "");
+    let path = match[1].replace(/\/+$/, "");
+    if (prefix && path.startsWith(prefix)) path = path.slice(prefix.length);
     if (!path) continue;
     if (/\.(html|jpe?g|png|svg|webp|ico|txt|xml|json|css|js|woff2?)$/i.test(path)) continue;
     if (STATIC_PREFIXES.some((prefix) => path.startsWith(prefix))) continue;
@@ -109,7 +110,7 @@ export async function buildSnapshot({
   const html = await response.text();
 
   // Stored without a leading slash so noticePage can add exactly one.
-  const routes = [...new Set([...appRoutes(html), ...sourceRoutes()])]
+  const routes = [...new Set([...appRoutes(html, `${basePath.replace(/^\//, "")}/`), ...sourceRoutes()])]
     .map((route) => route.replace(/^\/+|\/+$/g, ""))
     .filter(Boolean)
     .sort();
