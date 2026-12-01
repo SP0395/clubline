@@ -8,7 +8,8 @@
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
-    "seed": "bun run scripts/seed.ts"
+    "seed": "bun run scripts/seed.ts",
+    "pages": "bun scripts/publish-pages.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

@@ -1,49 +1,129 @@
 // Builds a static copy of the marketing landing page for GitHub Pages.
-// Usage: run `next build`, start `next start -p 3001`, then `bun scripts/build-pages.mjs`.
+// Usage: `bun run pages` (see scripts/publish-pages.mjs), or on its own against a
+// running production server: `bun scripts/build-pages.mjs`.
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
-const ORIGIN = process.env.PAGES_ORIGIN ?? "http://127.0.0.1:3001";
-const BASE_PATH = process.env.PAGES_BASE_PATH ?? "/clubline";
-const OUT = "docs";
+const DEFAULT_ORIGIN = process.env.PAGES_ORIGIN ?? "http://127.0.0.1:3010";
+const DEFAULT_BASE_PATH = process.env.PAGES_BASE_PATH ?? "/clubline";
+const DEFAULT_OUT = process.env.PAGES_OUT ?? "docs";
+const DEFAULT_NEXT_DIR = process.env.NEXT_DIST_DIR ?? ".next";
 
-const res = await fetch(`${ORIGIN}/`, { headers: { accept: "text/html" } });
-if (!res.ok) {
-  console.error(`Fetching ${ORIGIN}/ failed: ${res.status}`);
-  process.exit(1);
+// Paths under the project that are real files, not app routes.
+const STATIC_PREFIXES = ["_next/", "images/", "uploads/", "favicon"];
+
+const escapeHtml = (value) =>
+  value.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
+
+/** Internal links the landing page points at, with query strings dropped. */
+function appRoutes(html) {
+  const routes = new Set();
+  for (const match of html.matchAll(/href="\/(?!\/)([^"?#]*)/g)) {
+    const path = match[1].replace(/\/+$/, "");
+    if (!path) continue;
+    if (/\.(html|jpe?g|png|svg|webp|ico|txt|xml|json|css|js|woff2?)$/i.test(path)) continue;
+    if (STATIC_PREFIXES.some((prefix) => path.startsWith(prefix))) continue;
+    routes.add(path);
+  }
+  return [...routes].sort();
 }
-const html = await res.text();
 
-// Point every root-relative URL at the GitHub Pages project path. The lookahead
-// keeps self-closing tags such as `charSet="utf-8"/>` out of the rewrite.
-const rewritten = html.replace(/(["'(])\/(?![/>])/g, `$1${BASE_PATH}/`);
+/** Dark notice page used for app routes and the 404 fallback. */
+function noticePage({ basePath, route }) {
+  const heading = route ? "This page runs in the app" : "That page isn't published here";
+  const body = route
+    ? `Only the landing page is published on GitHub Pages. <code>${escapeHtml(`/${route}`)}</code> is part of the Clubline builder, which runs on your machine.`
+    : "Only the landing page is published on GitHub Pages.";
+  const localUrl = route ? escapeHtml(`http://localhost:3000/${route}`) : "";
+  const local = route
+    ? `<p>Start it with:</p>
+<pre><code>bun install
+bun run dev</code></pre>
+<p>then open <a href="${localUrl}">${localUrl}</a></p>`
+    : "";
 
-// Every /_next asset the HTML points at must exist in this build, otherwise the
-// snapshot and the copied static files come from different builds.
-const referenced = [...rewritten.matchAll(/_next\/static\/[^"'\\\s)]+/g)].map((m) => m[0].split("?")[0]);
-const missing = [...new Set(referenced)].filter((p) => !existsSync(join(".next", p.replace(/^_next\//, ""))));
-if (missing.length > 0) {
-  console.error(`Assets referenced by the page are missing from .next: ${missing.slice(0, 5).join(", ")}`);
-  process.exit(1);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${route ? `${escapeHtml(`/${route}`)} — runs locally` : "Not found"} · Clubline</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07090c;color:#e8ecf1;font:16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;padding:2.5rem 1.5rem}
+main{max-width:34rem}
+h1{font-size:1.55rem;line-height:1.25;margin:0 0 .75rem;letter-spacing:-.02em}
+p{margin:0 0 1rem;color:#9aa6b2}
+code{font:0.92em ui-monospace,SFMono-Regular,Menlo,monospace;color:#c6ff2e}
+pre{background:#10141a;border:1px solid #1e2530;border-radius:.6rem;padding:.9rem 1rem;overflow:auto}
+pre code{color:#dfe6ee}
+a{color:#c6ff2e}
+.back{display:inline-block;margin-top:1.5rem;text-decoration:none;border:1px solid #2a3340;border-radius:.5rem;padding:.55rem .9rem}
+.back:hover{background:#141a22}
+.brand{font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:.72rem;color:#6f7c8c;margin-bottom:1.25rem}
+</style>
+</head>
+<body>
+<main>
+<p class="brand">Clubline</p>
+<h1>${heading}</h1>
+<p>${body}</p>
+${local}
+<a class="back" href="${basePath}/">← Back to the landing page</a>
+</main>
+</body>
+</html>`;
 }
 
-rmSync(OUT, { recursive: true, force: true });
-mkdirSync(OUT, { recursive: true });
+export async function buildSnapshot({
+  origin = DEFAULT_ORIGIN,
+  basePath = DEFAULT_BASE_PATH,
+  out = DEFAULT_OUT,
+  nextDir = DEFAULT_NEXT_DIR,
+} = {}) {
+  const response = await fetch(`${origin}/`, { headers: { accept: "text/html" } });
+  if (!response.ok) throw new Error(`Fetching ${origin}/ failed: ${response.status}`);
+  const html = await response.text();
 
-cpSync(".next/static", join(OUT, "_next", "static"), { recursive: true });
-if (existsSync("public")) cpSync("public", OUT, { recursive: true });
+  // Point every root-relative URL at the GitHub Pages project path. The lookahead
+  // keeps self-closing tags such as `charSet="utf-8"/>` out of the rewrite.
+  const rewritten = html.replace(/(["'(])\/(?![/>])/g, `$1${basePath}/`);
 
-writeFileSync(join(OUT, "index.html"), rewritten);
-// GitHub Pages skips paths starting with an underscore unless Jekyll is off.
-writeFileSync(join(OUT, ".nojekyll"), "");
-writeFileSync(
-  join(OUT, "404.html"),
-  `<!doctype html><meta charset="utf-8"><title>Not found — Clubline</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07090c;color:#e8ecf1;font:16px/1.6 system-ui,sans-serif;text-align:center;padding:2rem}
-a{color:#c6ff2e}h1{font-size:1.6rem;margin:0 0 .5rem}p{margin:0 0 1.25rem;color:#9aa6b2}</style>
-<div><h1>This is a static preview</h1>
-<p>Only the Clubline landing page is published here. The builder app runs locally.</p>
-<a href="${BASE_PATH}/">Back to the landing page</a></div>`,
-);
+  // Every /_next asset the HTML points at must exist in this build, otherwise the
+  // snapshot and the copied static files come from different builds.
+  const referenced = [...html.matchAll(/_next\/static\/[^"'\\\s)]+/g)].map((match) => match[0].split("?")[0]);
+  const missing = [...new Set(referenced)].filter(
+    (path) => !existsSync(join(nextDir, path.replace(/^_next\//, ""))),
+  );
+  if (missing.length > 0) {
+    throw new Error(`Assets referenced by the page are missing from ${nextDir}: ${missing.slice(0, 5).join(", ")}`);
+  }
 
-console.log(`Wrote ${OUT}/index.html (${rewritten.length} bytes) with base path ${BASE_PATH}`);
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+
+  cpSync(join(nextDir, "static"), join(out, "_next", "static"), { recursive: true });
+  if (existsSync("public")) cpSync("public", out, { recursive: true });
+
+  writeFileSync(join(out, "index.html"), rewritten);
+  // GitHub Pages skips paths starting with an underscore unless Jekyll is off.
+  writeFileSync(join(out, ".nojekyll"), "");
+
+  const routes = appRoutes(html);
+  for (const route of routes) {
+    const file = join(out, ...route.split("/"), "index.html");
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, noticePage({ basePath, route }));
+  }
+  writeFileSync(join(out, "404.html"), noticePage({ basePath }));
+
+  return { bytes: rewritten.length, routes };
+}
+
+const invokedDirectly = process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename ?? import.meta.url.replace(/^file:\/\//, ""));
+if (invokedDirectly) {
+  const result = await buildSnapshot();
+  console.log(
+    `Wrote ${DEFAULT_OUT}/index.html (${result.bytes} bytes) and ${result.routes.length} app-route notice pages`,
+  );
+}

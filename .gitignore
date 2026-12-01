@@ -32,3 +32,6 @@ yarn-error.log*
 .vercel
 .cloud-attachments
 .freebuff
+
+# production build used by `bun run pages`
+.next-pages
