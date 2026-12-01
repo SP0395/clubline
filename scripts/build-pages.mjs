@@ -18,6 +18,15 @@ const html = await res.text();
 // keeps self-closing tags such as `charSet="utf-8"/>` out of the rewrite.
 const rewritten = html.replace(/(["'(])\/(?![/>])/g, `$1${BASE_PATH}/`);
 
+// Every /_next asset the HTML points at must exist in this build, otherwise the
+// snapshot and the copied static files come from different builds.
+const referenced = [...rewritten.matchAll(/_next\/static\/[^"'\\\s)]+/g)].map((m) => m[0].split("?")[0]);
+const missing = [...new Set(referenced)].filter((p) => !existsSync(join(".next", p.replace(/^_next\//, ""))));
+if (missing.length > 0) {
+  console.error(`Assets referenced by the page are missing from .next: ${missing.slice(0, 5).join(", ")}`);
+  process.exit(1);
+}
+
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
