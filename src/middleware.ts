@@ -1,0 +1,40 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * Host-based routing for published websites:
+ *  - lakeside-united.localhost / lakeside-united.clubline.app -> /s/lakeside-united
+ *  - any customer custom domain -> /d/<host>
+ * The app itself (admin, dashboards, API, assets) is never rewritten.
+ */
+export function middleware(request: NextRequest) {
+  const host = request.headers.get("host")?.split(":")[0]?.toLowerCase() ?? "";
+  if (!host) return NextResponse.next();
+
+  const pathname = request.nextUrl.pathname;
+  const search = request.nextUrl.search;
+  const platform = (process.env.PLATFORM_DOMAIN ?? "clubline.app").toLowerCase();
+
+  if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return NextResponse.next();
+
+  if (host.endsWith(".localhost")) {
+    const sub = host.slice(0, -".localhost".length);
+    if (sub) return NextResponse.rewrite(new URL(`/s/${sub}${pathname}${search}`, request.url));
+    return NextResponse.next();
+  }
+
+  if (host.endsWith(`.${platform}`)) {
+    const sub = host.slice(0, -(platform.length + 1));
+    if (sub && !["www", "app", "admin", "api"].includes(sub)) {
+      return NextResponse.rewrite(new URL(`/s/${sub}${pathname}${search}`, request.url));
+    }
+    return NextResponse.next();
+  }
+
+  if (host === platform || host === `www.${platform}`) return NextResponse.next();
+
+  return NextResponse.rewrite(new URL(`/d/${host}${pathname}${search}`, request.url));
+}
+
+export const config = {
+  matcher: ["/((?!_next/|api/|admin|dashboard|editor|login|signup|onboarding|uploads/|images/|favicon.ico).*)"],
+};

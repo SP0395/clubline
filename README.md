@@ -1,0 +1,66 @@
+# Clubline
+
+Multi-tenant website builder for sports clubs, academies, leagues and tournaments.
+Next.js App Router + SQLite (`node:sqlite`), no external services required to run.
+
+## Run
+
+```bash
+bun install
+cp .env.example .env     # optional: Stripe / mail / AI keys
+bun run dev              # http://127.0.0.1:3000
+```
+
+The database is created and seeded on first request at `data/clubline.db`.
+Schema migrations for older files run automatically (`src/lib/db/migrations.ts`).
+
+## Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `bun run dev` | Dev server on 127.0.0.1:3000 |
+| `bun run build` / `bun run start` | Production build and server |
+| `bun run typecheck` | `tsc --noEmit` |
+| `bun test` | Unit tests for the sanitizer and plan gating |
+| `bun run seed` | Re-run the demo seed |
+
+## Demo accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Super admin | `admin@clubline.app` | `Admin123!` |
+| Tenant owner (Pro) | `owner@lakesideunited.com` | `Demo1234!` |
+| Tenant owner (Growth) | `director@summithoops.com` | `Demo1234!` |
+| Tenant owner (Starter) | `admin@pinevalleylittleleague.org` | `Demo1234!` |
+| Tenant owner (Enterprise) | `hello@metroeliteperformance.com` | `Demo1234!` |
+
+## Architecture
+
+- `src/app/admin/*` — platform console (customers, plans, features, templates, billing, tickets, settings).
+- `src/app/dashboard/*` — tenant console (pages, editor entry, sports data, media, theme, domains, billing, support).
+- `src/app/editor/[pageId]` — visual editor; saves through `POST /api/pages/[id]/save`.
+- `src/app/s/[site]` and `src/app/d/[domain]` — published sites, routed by `src/middleware.ts` on Host.
+- `src/lib/auth/*` — scrypt passwords, hashed session tokens, `requireTenant` / `requireTenantOwner` guards.
+- `src/lib/db/*` — schema, migrations, seed and the table-mapped repository. Every tenant query is scoped by `tenant_id` from the session.
+- `src/lib/features.ts` — plan rank, feature matrix and per-section plan overrides, enforced server-side.
+- `src/lib/services/*` — site publishing, billing, email, integrations, analytics, AI and webhooks.
+
+## Publishing model
+
+Publishing writes an immutable snapshot to `page_versions` (`kind = 'published'`).
+Public pages read only the latest published snapshot, so drafts never leak; the editor
+preview (`/preview/[pageId]`) renders live sections for signed-in members only.
+
+## Integrations
+
+Configured in **Admin → Settings** with environment variables as fallback:
+Stripe (verified against `/v1/account`), Resend/Postmark mail, OpenAI for the copy assistant,
+Google Maps, and an https outbound webhook that receives `notification` events as JSON.
+
+Without a Stripe key the app records invoices in clearly-labelled test mode — it never fakes a charge.
+
+## Known limitations
+
+- SQLite + local `public/uploads` storage assume one persistent host; serverless deploys need Postgres and object storage.
+- Mail and payment calls are wired but have not been exercised against live providers.
+- Registration forms are rate limited but have no CAPTCHA.

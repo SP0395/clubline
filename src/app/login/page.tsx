@@ -1,0 +1,129 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { readSession } from "@/lib/auth/session";
+import { demoLoginAction } from "@/app/actions/auth";
+import { LoginForm } from "./LoginForm";
+import { Icon } from "@/components/Icon";
+import { TEMPLATE_SEEDS } from "@/lib/templates/catalog";
+
+export const metadata: Metadata = { title: "Sign in — Clubline" };
+
+const DEMO_ACCOUNTS = [
+  { label: "Super admin", email: "admin@clubline.app", password: "Admin123!", detail: "Platform overview, customers, billing, audit" },
+  { label: "Lakeside United SC", email: "owner@lakesideunited.com", password: "Demo1234!", detail: "Pro plan · soccer club · multi-page" },
+  { label: "Summit Hoops Academy", email: "director@summithoops.com", password: "Demo1234!", detail: "Growth plan · basketball academy" },
+  { label: "Pine Valley Little League", email: "admin@pinevalleylittleleague.org", password: "Demo1234!", detail: "Starter plan · single-page baseball site" },
+  { label: "Metro Elite Performance", email: "hello@metroeliteperformance.com", password: "Demo1234!", detail: "Enterprise plan · past-due billing" },
+  { label: "Gulf Coast Classic", email: "ops@gulfcoastclassic.com", password: "Demo1234!", detail: "Pro plan · tournament with bracket" },
+];
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const session = await readSession();
+  if (session) redirect(session.user.role === "super_admin" ? "/admin" : "/dashboard");
+  await searchParams;
+
+  return (
+    <div className="grid min-h-screen bg-ink lg:grid-cols-[1.05fr_0.95fr]">
+      <div className="relative hidden flex-col justify-between overflow-hidden border-r border-edge p-10 lg:flex">
+        <img
+          src="/images/hero-stadium.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-ink/85" />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-ink/70" />
+        <div className="grain absolute inset-0" />
+        <div className="relative">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="font-display flex h-9 w-9 items-center justify-center rounded-lg bg-volt text-sm text-ink">C</span>
+            <span className="font-display text-lg">Clubline</span>
+          </Link>
+          <p className="eyebrow mt-16 text-volt">The sports website platform</p>
+          <h1 className="font-display mt-4 max-w-[540px] text-[clamp(2.6rem,5vw,4.4rem)] leading-[0.9]">
+            Every team.
+            <br />
+            Every result.
+            <br />
+            <span className="text-volt">One platform.</span>
+          </h1>
+          <p className="mt-5 max-w-[440px] text-[14px] leading-relaxed text-moss">
+            Drag-and-drop editing, sports data that updates itself, and a separate platform console for every customer you onboard.
+          </p>
+        </div>
+
+        <div className="relative grid grid-cols-3 gap-2">
+          {TEMPLATE_SEEDS.slice(0, 6).map((template) => (
+            <div key={template.key} className="overflow-hidden rounded-lg border border-edge/80" style={{ background: template.theme.bg }}>
+              <div className="p-2.5" style={{ color: template.theme.text }}>
+                <p className="text-[7px] uppercase tracking-[0.18em]" style={{ color: template.theme.primary }}>
+                  {template.sport}
+                </p>
+                <p className="mt-1 text-[10px] font-black uppercase leading-[0.95]">{template.name}</p>
+                <div className="mt-2 flex gap-1">
+                  <span className="h-3 w-8 rounded-sm" style={{ background: template.theme.primary }} />
+                  <span className="h-3 w-5 rounded-sm" style={{ background: template.theme.line }} />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="relative text-[11px] text-moss">Multi-tenant by design · Row-scoped data access · Audited admin actions</p>
+      </div>
+
+      <div className="flex items-center justify-center px-5 py-10 sm:px-10">
+        <div className="w-full max-w-[430px]">
+          <div className="lg:hidden">
+            <Link href="/" className="flex items-center gap-2">
+              <span className="font-display flex h-8 w-8 items-center justify-center rounded-lg bg-volt text-sm text-ink">C</span>
+              <span className="font-display text-lg">Clubline</span>
+            </Link>
+          </div>
+          <h2 className="font-display mt-8 text-2xl leading-none lg:mt-0">Welcome back</h2>
+          <p className="mt-2 text-[13px] text-moss">
+            New here?{" "}
+            <Link href="/signup" className="font-semibold text-volt underline-offset-4 hover:underline">
+              Create your club website
+            </Link>
+          </p>
+
+          <div className="mt-6">
+            <LoginForm />
+          </div>
+
+          <div className="mt-7 border-t border-edge pt-5">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-moss">Demo accounts</p>
+              <span className="rounded-full border border-edge px-2 py-0.5 text-[9px] uppercase tracking-[0.1em] text-moss">One click</span>
+            </div>
+            <div className="mt-3 grid gap-1.5">
+              {DEMO_ACCOUNTS.map((account) => (
+                <form key={account.email} action={demoLoginAction}>
+                  <input type="hidden" name="email" value={account.email} />
+                  <input type="hidden" name="password" value={account.password} />
+                  <button
+                    type="submit"
+                    className="group flex w-full items-center gap-3 rounded-lg border border-edge bg-ink-2 px-3 py-2 text-left transition hover:border-volt/40 hover:bg-panel/50"
+                  >
+                    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-panel text-moss transition group-hover:text-volt">
+                      <Icon name={account.label === "Super admin" ? "shield" : "globe"} size={14} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[12px] font-semibold text-chalk">{account.label}</span>
+                      <span className="block truncate text-[10px] text-moss">{account.detail}</span>
+                    </span>
+                    <Icon name="arrow" size={13} className="text-moss transition group-hover:text-volt" />
+                  </button>
+                </form>
+              ))}
+            </div>
+            <p className="mt-3 text-[10px] leading-relaxed text-moss/70">
+              Demo passwords: Admin123! for the platform console, Demo1234! for client accounts.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
