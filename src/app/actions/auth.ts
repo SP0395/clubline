@@ -44,7 +44,7 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
     if (tenant.status !== "active") return { error: "This organization is suspended. Contact platform support." };
   }
 
-  await createSession(user.id);
+  await createSession(user);
   await audit({ tenantId: null, actor: user, action: "auth.login", target: user.email, detail: "Password sign-in" });
   redirect(user.role === "super_admin" ? "/admin" : "/dashboard");
 }
@@ -184,7 +184,7 @@ export async function signUpAction(_prev: FormState, formData: FormData): Promis
     body: `${parsed.data.organization} signed up on the ${plan.name} plan with the ${template.name} template.`,
     kind: "tenant",
   });
-  await createSession(userId);
+  await createSession({ id: userId, email: parsed.data.email, role: "client" });
   await audit({
     tenantId,
     actor: { id: userId, email: parsed.data.email },
@@ -227,7 +227,7 @@ export async function demoLoginAction(formData: FormData) {
   const user = userByEmail(email);
   // The platform console is never reachable through the one-click demo buttons.
   if (!user || user.role === "super_admin" || !verifyPassword(password, user.passwordHash)) redirect("/login?error=demo");
-  await createSession(user.id);
+  await createSession(user);
   await audit({ tenantId: null, actor: user, action: "auth.login", target: user.email, detail: "Demo account sign-in" });
   redirect("/dashboard");
 }

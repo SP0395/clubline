@@ -42,6 +42,10 @@ variable is enough. The one-click demo logins on `/login` are hidden in producti
 builds unless `SHOW_DEMO_ACCOUNTS=1`; the platform console can never be reached
 through them.
 
+Sessions are **stateless signed cookies** (`SESSION_SECRET`, falling back to
+`SUPER_ADMIN_PASSWORD`), because Vercel runs several isolated instances and each has
+its own `/tmp` database. Set `SESSION_SECRET` to a long random string in production.
+
 ## Scripts
 
 | Command | Purpose |
