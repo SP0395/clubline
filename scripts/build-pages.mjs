@@ -129,6 +129,11 @@ export async function buildSnapshot({
     const pattern = new RegExp(`(["'(])/${segment}(?=[/"'?#\\\\>])`, "g");
     rewritten = rewritten.replace(pattern, `$1${basePath}/${segment}`);
   }
+  // Links to the site root (`/`) need the base path as well, in the markup and in
+  // the RSC payload the client router reads.
+  rewritten = rewritten
+    .replace(/((?:href|src|action|content)=")\/(?=")/g, `$1${basePath}/`)
+    .replace(/(\\"(?:href|src|action|content)\\":\\")\/(?=\\")/g, `$1${basePath}/`);
 
   // Every /_next asset the HTML points at must exist in this build, otherwise the
   // snapshot and the copied static files come from different builds.
