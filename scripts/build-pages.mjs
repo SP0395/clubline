@@ -20,7 +20,11 @@ function appRoutes(html, prefix = "") {
   const routes = new Set();
   for (const match of html.matchAll(/href="\/(?!\/)([^"?#]*)/g)) {
     let path = match[1].replace(/\/+$/, "");
-    if (prefix && path.startsWith(prefix)) path = path.slice(prefix.length);
+    if (prefix) {
+      // A link to the site root arrives as the bare base path ("clubline").
+      if (path === prefix.replace(/\/$/, "")) continue;
+      if (path.startsWith(prefix)) path = path.slice(prefix.length);
+    }
     if (!path) continue;
     if (/\.(html|jpe?g|png|svg|webp|ico|txt|xml|json|css|js|woff2?)$/i.test(path)) continue;
     if (STATIC_PREFIXES.some((prefix) => path.startsWith(prefix))) continue;
