@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { storageDir } from "@/lib/storage";
 import { SCHEMA_SQL } from "./schema";
 import { runMigrations } from "./migrations";
 import { seedDatabase, syncTemplateCatalog } from "./seed";
@@ -11,8 +12,7 @@ declare global {
   var __clublineSqlite: DatabaseSync | undefined;
 }
 
-const IS_VERCEL = !!process.env.VERCEL;
-const DB_DIR = IS_VERCEL ? "/tmp/clubline-data" : path.join(process.cwd(), "data");
+const DB_DIR = storageDir("clubline-data", path.join(process.cwd(), "data"));
 const DB_FILE = path.join(DB_DIR, "clubline.db");
 
 export function getDb(): DatabaseSync {

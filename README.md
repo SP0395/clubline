@@ -14,6 +14,18 @@ bun run dev              # http://127.0.0.1:3000
 The database is created and seeded on first request at `data/clubline.db`.
 Schema migrations for older files run automatically (`src/lib/db/migrations.ts`).
 
+### Deploying to Vercel
+
+The deployment bundle is read-only, so runtime storage is resolved by probing for a
+writable directory (`src/lib/storage.ts`): `<cwd>/data` locally, the OS temp directory
+(`/tmp/clubline-data`) on Vercel and similar serverless hosts. Uploads follow the same
+rule (`/tmp/uploads`). Set `CLUBLINE_STORAGE_DIR` to point at a mounted volume if you
+need the data to survive restarts.
+
+Because serverless filesystems are ephemeral and not shared between instances, the
+database and uploads reset on cold starts. Use a managed database and object storage
+for durable production data.
+
 ## Scripts
 
 | Command | Purpose |
@@ -61,6 +73,6 @@ Without a Stripe key the app records invoices in clearly-labelled test mode — 
 
 ## Known limitations
 
-- SQLite + local `public/uploads` storage assume one persistent host; serverless deploys need Postgres and object storage.
+- SQLite + local `public/uploads` storage assume one persistent host; on serverless (Vercel) they run from `/tmp` and reset on cold starts, so production needs Postgres and object storage.
 - Mail and payment calls are wired but have not been exercised against live providers.
 - Registration forms are rate limited but have no CAPTCHA.

@@ -34,6 +34,7 @@ import { PLAN_KEYS, FEATURE_FLAGS, featureMatrix, sectionPlanMap } from "@/lib/f
 import { SECTION_MAP } from "@/lib/sections/catalog";
 import type { SectionType } from "@/lib/types";
 import { TEMPLATE_SEEDS } from "@/lib/templates/catalog";
+import { storageDir } from "@/lib/storage";
 import type { InvoiceRow, PlanKey, TenantStatus } from "@/lib/types";
 
 function settings() {
@@ -442,8 +443,8 @@ export async function mediaAdminAction(formData: FormData) {
   const path = await import("node:path");
   deleteRecord("media", id, tenantId);
   if (media.url.startsWith("/uploads/")) {
-    const baseDir = process.env.VERCEL ? "/tmp" : path.join(process.cwd(), "public");
-    await fs.unlink(path.join(baseDir, media.url.replace(/^\//, ""))).catch(() => undefined);
+    const baseDir = storageDir("uploads", path.join(process.cwd(), "public", "uploads"));
+    await fs.unlink(path.join(baseDir, media.url.replace(/^\/uploads\//, ""))).catch(() => undefined);
   }
   await audit({ tenantId, actor: context.user, action: "media.admin_delete", target: media.name });
   revalidatePath("/admin/media");

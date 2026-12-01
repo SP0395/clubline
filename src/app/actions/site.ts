@@ -40,6 +40,7 @@ import { listTemplates } from "@/lib/db/repo";
 import { audit, notify } from "@/lib/services/audit";
 import { PLAN_ORDER, planOf } from "@/lib/plans";
 import { planFeature } from "@/lib/features";
+import { storageDir } from "@/lib/storage";
 import type { Branding, PageStatus, PlanKey, Seo, Theme, ThemeFont, WebsiteSettings } from "@/lib/types";
 
 const FONTS: ThemeFont[] = ["display", "sans", "serif", "condensed", "mono"];
@@ -376,8 +377,8 @@ export async function deleteMediaAction(formData: FormData) {
   if (!media) redirect("/dashboard/website?error=File%20not%20found");
   deleteRecord("media", id, context.tenantId);
   if (media.url.startsWith("/uploads/")) {
-    const baseDir = process.env.VERCEL ? "/tmp" : path.join(process.cwd(), "public");
-    const filePath = path.join(baseDir, media.url.replace(/^\//, ""));
+    const baseDir = storageDir("uploads", path.join(process.cwd(), "public", "uploads"));
+    const filePath = path.join(baseDir, media.url.replace(/^\/uploads\//, ""));
     await fs.unlink(filePath).catch(() => undefined);
   }
   await audit({ tenantId: context.tenantId, actor: context.user, action: "media.delete", target: media.name });

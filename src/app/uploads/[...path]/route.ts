@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import { storageDir } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -23,8 +24,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pat
     return new NextResponse("Not found", { status: 404 });
   }
 
-  const isVercel = !!process.env.VERCEL;
-  const baseDir = isVercel ? "/tmp/uploads" : path.join(process.cwd(), "public", "uploads");
+  const baseDir = storageDir("uploads", path.join(process.cwd(), "public", "uploads"));
   const filePath = path.join(baseDir, relative);
 
   try {
