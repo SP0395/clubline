@@ -1,7 +1,7 @@
 // Builds a static copy of the marketing landing page for GitHub Pages.
 // Usage: `bun run pages` (see scripts/publish-pages.mjs), or on its own against a
 // running production server: `bun scripts/build-pages.mjs`.
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const DEFAULT_ORIGIN = process.env.PAGES_ORIGIN ?? "http://127.0.0.1:3010";
@@ -26,6 +26,29 @@ function appRoutes(html) {
     routes.add(path);
   }
   return [...routes].sort();
+}
+
+/** Every non-dynamic app route, so direct URLs like /dashboard or /admin resolve. */
+function sourceRoutes(root = "src/app") {
+  const routes = [];
+  const walk = (dir, segments) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const name = entry.name;
+      if (name === "api" || name.startsWith("[") || name.startsWith("_")) continue;
+      const path = join(dir, name);
+      // Route groups such as (marketing) do not add a URL segment.
+      if (name.startsWith("(") && name.endsWith(")")) {
+        walk(path, segments);
+        continue;
+      }
+      const next = [...segments, name];
+      if (existsSync(join(path, "page.tsx"))) routes.push(`/${next.join("/")}`);
+      walk(path, next);
+    }
+  };
+  if (existsSync(root)) walk(root, []);
+  return routes;
 }
 
 /** Dark notice page used for app routes and the 404 fallback. */
@@ -85,9 +108,27 @@ export async function buildSnapshot({
   if (!response.ok) throw new Error(`Fetching ${origin}/ failed: ${response.status}`);
   const html = await response.text();
 
-  // Point every root-relative URL at the GitHub Pages project path. The lookahead
-  // keeps self-closing tags such as `charSet="utf-8"/>` out of the rewrite.
-  const rewritten = html.replace(/(["'(])\/(?![/>])/g, `$1${basePath}/`);
+  // Stored without a leading slash so noticePage can add exactly one.
+  const routes = [...new Set([...appRoutes(html), ...sourceRoutes()])]
+    .map((route) => route.replace(/^\/+|\/+$/g, ""))
+    .filter(Boolean)
+    .sort();
+
+  // Point root-relative URLs at the GitHub Pages project path. Only the first
+  // segments that really are assets or app routes are touched, so the router's
+  // own pathname in the RSC payload and self-closing tags stay intact.
+  const firstSegments = new Set([
+    "_next",
+    "images",
+    "uploads",
+    "favicon",
+    ...routes.map((route) => route.split("/")[0]),
+  ]);
+  let rewritten = html;
+  for (const segment of firstSegments) {
+    const pattern = new RegExp(`(["'(])/${segment}(?=[/"'?#\\\\>])`, "g");
+    rewritten = rewritten.replace(pattern, `$1${basePath}/${segment}`);
+  }
 
   // Every /_next asset the HTML points at must exist in this build, otherwise the
   // snapshot and the copied static files come from different builds.
@@ -109,7 +150,6 @@ export async function buildSnapshot({
   // GitHub Pages skips paths starting with an underscore unless Jekyll is off.
   writeFileSync(join(out, ".nojekyll"), "");
 
-  const routes = appRoutes(html);
   for (const route of routes) {
     const file = join(out, ...route.split("/"), "index.html");
     mkdirSync(dirname(file), { recursive: true });

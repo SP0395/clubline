@@ -55,12 +55,15 @@ if (!existsSync(NEXT_BIN)) {
   process.exit(1);
 }
 
+// Chunks and CSS must load from /clubline, not the domain root.
+const buildEnv = { ...process.env, NEXT_DIST_DIR: NEXT_DIR, NEXT_ASSET_PREFIX: BASE_PATH };
+
 step(`Building Next.js into ${NEXT_DIR}`);
-run("node", [NEXT_BIN, "build"], { env: { ...process.env, NEXT_DIST_DIR: NEXT_DIR } });
+run("node", [NEXT_BIN, "build"], { env: buildEnv });
 
 step(`Starting the production server on port ${PORT}`);
 const server = spawn("node", [NEXT_BIN, "start", "-p", String(PORT)], {
-  env: { ...process.env, NEXT_DIST_DIR: NEXT_DIR },
+  env: buildEnv,
   stdio: ["ignore", "ignore", "pipe"],
 });
 let serverErrors = "";
