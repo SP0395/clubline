@@ -8,6 +8,7 @@ import { defaultEntitlements } from "@/lib/entitlements";
 import { tenantsCount, pagesCount, listTenants } from "@/lib/db/repo";
 import { SECTION_DEFS } from "@/lib/sections/catalog";
 import { Icon } from "@/components/Icon";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +84,7 @@ export default function LandingPage() {
             ))}
           </nav>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link href="/login" className="hidden text-[13px] font-semibold text-moss transition hover:text-chalk sm:block">Sign in</Link>
             <Link href="/signup" className="inline-flex items-center gap-1.5 rounded-md bg-volt px-3.5 py-2 text-[13px] font-bold text-ink transition hover:brightness-110">
               Sign up <span aria-hidden>→</span>

@@ -48,8 +48,46 @@ export function mix(hex: string, target: string, amount: number): string {
   return `#${out.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
 }
 
-export function themeVars(theme: Theme): CSSProperties {
+/**
+ * A light counterpart to any template theme, derived automatically so a
+ * template never has to ship two palettes. Text, muted text and the button
+ * (primary) colour are re-derived with contrast checks, which is what makes
+ * labels and buttons readable after the switch.
+ */
+export function lightPalette(theme: Theme) {
+  const bg = mix(theme.bg, "#ffffff", 0.95);
+  const surface = mix(theme.bg, "#ffffff", 0.99);
+  const text = mix(theme.text, "#0a0d09", 0.9);
+  const muted = mix(text, bg, 0.38);
+  const line = mix(bg, text, 0.16);
+  const primary = contrastRatio(theme.primary, "#ffffff") < 3 ? mix(theme.primary, "#000000", 0.45) : theme.primary;
+  const accent = contrastRatio(theme.accent, "#ffffff") < 3 ? mix(theme.accent, "#000000", 0.4) : theme.accent;
   return {
+    bg,
+    surface,
+    text,
+    muted,
+    line,
+    primary,
+    accent,
+    onPrimary: onColor(primary),
+    onAccent: onColor(accent),
+  };
+}
+
+export function themeVars(theme: Theme): CSSProperties {
+  const light = lightPalette(theme);
+  return {
+    // Light-mode counterparts, switched on by `data-site-mode="light"` in globals.css.
+    "--light-bg": light.bg,
+    "--light-surface": light.surface,
+    "--light-text": light.text,
+    "--light-muted": light.muted,
+    "--light-line": light.line,
+    "--light-primary": light.primary,
+    "--light-accent": light.accent,
+    "--light-on-primary": light.onPrimary,
+    "--light-on-accent": light.onAccent,
     "--primary": theme.primary,
     "--accent": theme.accent,
     "--bg": theme.bg,

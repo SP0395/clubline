@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { TEMPLATE_SEEDS, templateImage } from "@/lib/templates/catalog";
 import { Icon } from "@/components/Icon";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export const metadata: Metadata = {
   title: "Templates",
@@ -29,6 +30,7 @@ export default function TemplatesIndexPage() {
           </Link>
           <div className="flex items-center gap-4">
             <span className="hidden text-[12px] font-semibold text-chalk sm:block">Templates</span>
+            <ThemeToggle />
             <Link href="/login" className="text-[12px] font-semibold text-moss transition hover:text-chalk">
               Sign in
             </Link>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { CLIENT_NAV, navGroups } from "@/lib/navigation";
 import { signOutAction, stopImpersonationAction } from "@/app/actions/auth";
 
@@ -140,6 +141,7 @@ export function ClientShell({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <span
               className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] sm:flex ${
                 siteLive ? "border-mint/30 bg-mint/10 text-mint" : "border-edge bg-panel/60 text-moss"

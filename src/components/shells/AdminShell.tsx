@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { ADMIN_NAV, navGroups } from "@/lib/navigation";
 import { signOutAction } from "@/app/actions/auth";
 
@@ -119,6 +120,7 @@ export function AdminShell({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <span className="hidden items-center gap-1.5 rounded-full border border-mint/30 bg-mint/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-mint sm:flex">
               <span className="h-1.5 w-1.5 rounded-full bg-mint" /> All systems live
             </span>
