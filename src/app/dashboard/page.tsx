@@ -62,7 +62,7 @@ export default async function DashboardOverview() {
             <a href={publicHref} target="_blank" rel="noreferrer" className={buttonGhost}>
               {homePublished ? "View website ↗" : "View website draft ↗"}
             </a>
-            <Link href={pages[0] ? `/editor/${pages[0].id}` : "/dashboard/pages"} className={buttonPrimary}>
+            <Link href={pages[0] ? "/edit" : "/dashboard/pages"} className={buttonPrimary}>
               Edit website
             </Link>
           </>

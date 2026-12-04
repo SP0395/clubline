@@ -36,7 +36,9 @@ export function ClientShell({
   const groups = navGroups(CLIENT_NAV);
   const active = [...CLIENT_NAV].sort((a, b) => b.href.length - a.href.length).find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
   const initials = userName.split(" ").map((part) => part[0]).slice(0, 2).join("");
-  const editorHref = homePageId ? `/editor/${homePageId}` : "/dashboard/pages";
+  // `/edit` resolves the home page in the request that serves it, so the button
+  // works even when page ids differ between serverless instances.
+  const editorHref = homePageId ? "/edit" : "/dashboard/pages";
 
   return (
     <div className="min-h-screen bg-ink text-chalk">
