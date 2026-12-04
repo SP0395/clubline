@@ -37,6 +37,7 @@ export default async function TemplatePreviewPage({ params }: { params: Promise<
     branding: previewBranding(template),
     theme: template.theme,
     subdomain: template.key,
+    siteBase: `/templates/${template.key}`,
   };
 
   return (

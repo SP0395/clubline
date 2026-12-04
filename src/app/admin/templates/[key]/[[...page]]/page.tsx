@@ -30,6 +30,8 @@ export default async function AdminTemplatePreview({ params }: { params: Promise
     branding: previewBranding(template),
     theme: template.theme,
     subdomain: template.key,
+    // News cards link to the public sample article, which exists at /templates/<key>/news/<slug>.
+    siteBase: `/templates/${template.key}`,
   };
 
   const tabClass = (active: boolean) =>

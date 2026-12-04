@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 
 /**
@@ -20,6 +19,17 @@ const SERVERLESS =
 
 const resolved = new Map<string, string>();
 let probeSeq = 0;
+
+/**
+ * The OS temp directory, read from the environment rather than `os.tmpdir()`.
+ * Next's build-time file tracing resolves `os.tmpdir()` statically and then
+ * globs the whole temp directory (which can contain unreadable files and break
+ * the build); an env lookup stays unknown to the tracer, so it is skipped.
+ */
+function tempRoot(): string {
+  const env = process.env;
+  return env.CLUBLINE_TMP_ROOT || env.TMPDIR || env.TEMP || env.TMP || "/tmp";
+}
 
 function isWritable(dir: string): boolean {
   try {
@@ -48,7 +58,7 @@ export function storageDir(name: string, ...preferred: string[]): string {
   const candidates = [
     process.env.CLUBLINE_STORAGE_DIR ? path.join(process.env.CLUBLINE_STORAGE_DIR, name) : undefined,
     ...(SERVERLESS ? [] : preferred),
-    path.join(os.tmpdir(), name),
+    path.join(tempRoot(), name),
   ].filter((value): value is string => Boolean(value));
 
   for (const candidate of candidates) {
@@ -58,8 +68,8 @@ export function storageDir(name: string, ...preferred: string[]): string {
     }
   }
 
-  // os.tmpdir() should always be writable; let the real error surface otherwise.
-  const fallback = path.join(os.tmpdir(), name);
+  // The temp directory should always be writable; let the real error surface otherwise.
+  const fallback = path.join(tempRoot(), name);
   fs.mkdirSync(fallback, { recursive: true });
   resolved.set(key, fallback);
   return fallback;

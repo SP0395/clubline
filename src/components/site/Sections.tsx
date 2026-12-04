@@ -15,6 +15,8 @@ export interface SiteCtx {
   branding: Branding;
   theme: Theme;
   subdomain: string;
+  /** Base path for the site's own routes; defaults to `/s/<subdomain>`. */
+  siteBase?: string;
   editable?: boolean;
   selectedId?: string | null;
   onSelectSection?: (id: string) => void;
@@ -949,7 +951,7 @@ function SectionBody({ section, ctx, design, light }: { section: SectionSnapshot
           <SectionHead section={section} ctx={ctx} align={design.align} />
           <div className={`grid gap-3 ${feature && items[0] ? "lg:grid-cols-3" : ""}`} style={feature ? undefined : { gridTemplateColumns: `repeat(auto-fit, minmax(260px, 1fr))` }}>
             {items.map((item, index) => {
-              const href = `/s/${ctx.subdomain}/news/${item.slug}`;
+              const href = `${ctx.siteBase ?? `/s/${ctx.subdomain}`}/news/${item.slug}`;
               return (
                 <a key={item.id} href={href} className={`site-card group block overflow-hidden ${feature && index === 0 ? "lg:col-span-2 lg:row-span-2" : ""}`}>
                   {safeImageUrl(item.imageUrl) ? <Img src={item.imageUrl} alt={item.title} className={`w-full object-cover transition duration-500 group-hover:scale-[1.02] ${feature && index === 0 ? "h-[260px]" : "h-[150px]"}`} /> : null}
