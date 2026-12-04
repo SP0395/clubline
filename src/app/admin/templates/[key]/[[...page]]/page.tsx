@@ -6,7 +6,6 @@ import { templateByKey } from "@/lib/db/repo";
 import { SitePage } from "@/components/site/SiteRenderer";
 import type { SiteCtx } from "@/components/site/Sections";
 import { previewBranding, previewData, previewNav, previewSections } from "@/lib/templates/preview";
-import { ThemeToggle } from "@/components/ThemeToggle";
 
 export const metadata: Metadata = { title: "Template preview — Clubline", robots: { index: false, follow: false } };
 
@@ -58,7 +57,6 @@ export default async function AdminTemplatePreview({ params }: { params: Promise
               {item.title}
             </Link>
           ))}
-          <ThemeToggle scope="site" className="ml-1" />
           <Link href="/admin/templates" className="ml-1 rounded border border-edge px-2 py-1 text-[10.5px] text-moss hover:text-chalk">
             Back to templates
           </Link>

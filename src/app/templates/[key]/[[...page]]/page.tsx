@@ -5,7 +5,6 @@ import { SitePage } from "@/components/site/SiteRenderer";
 import type { SiteCtx } from "@/components/site/Sections";
 import { getTemplateSeed, TEMPLATE_SEEDS } from "@/lib/templates/catalog";
 import { previewBranding, previewData, previewNav, previewSections } from "@/lib/templates/preview";
-import { ThemeToggle } from "@/components/ThemeToggle";
 
 export const metadata: Metadata = { title: "Template preview — Clubline", robots: { index: false, follow: false } };
 
@@ -61,7 +60,6 @@ export default async function TemplatePreviewPage({ params }: { params: Promise<
                 {item.title}
               </Link>
             ))}
-            <ThemeToggle scope="site" className="ml-1" />
             <Link href="/signup" className="ml-1 rounded bg-volt px-2.5 py-1 text-[10.5px] font-semibold text-ink">
               Start free
             </Link>

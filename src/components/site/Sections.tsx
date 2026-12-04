@@ -268,14 +268,16 @@ export function sectionSurface(design: SectionDesign, theme: Theme): { style: CS
   let style: CSSProperties = {};
   let light = false;
   switch (base.background) {
+    // Theme colours are read through the CSS variables so a section follows the
+    // active light/dark mode instead of pinning the template's dark palette.
     case "surface":
-      style = { background: theme.surface, color: theme.text };
+      style = { background: "var(--surface)", color: "var(--text)" };
       break;
     case "primary":
-      style = { background: theme.primary, color: "var(--on-primary)" };
+      style = { background: "var(--primary)", color: "var(--on-primary)" };
       break;
     case "accent":
-      style = { background: theme.accent, color: "var(--on-accent)" };
+      style = { background: "var(--accent)", color: "var(--on-accent)" };
       break;
     case "dark":
       style = { background: "#080a0d", color: "#f4f6f2" };
@@ -293,14 +295,14 @@ export function sectionSurface(design: SectionDesign, theme: Theme): { style: CS
             backgroundPosition: "center",
             color: "#f6f8f4",
           }
-        : { background: theme.bg, color: theme.text };
+        : { background: "var(--bg)", color: "var(--text)" };
       break;
     }
     default:
-      style = { background: theme.bg, color: theme.text };
+      style = { background: "var(--bg)", color: "var(--text)" };
   }
   if (base.textColor) style.color = base.textColor;
-  if (base.border) style.borderTop = `1px solid ${theme.line}`;
+  if (base.border) style.borderTop = "1px solid var(--line)";
   if (base.shadow && base.shadow !== "none") {
     style.boxShadow = base.shadow === "lg" ? "0 24px 60px -30px rgba(0,0,0,0.6)" : base.shadow === "md" ? "0 16px 40px -28px rgba(0,0,0,0.5)" : "0 8px 24px -18px rgba(0,0,0,0.45)";
   }

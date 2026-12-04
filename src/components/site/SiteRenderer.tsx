@@ -2,6 +2,7 @@ import { themeVars } from "@/lib/theme";
 import type { Branding, NavItem, Theme } from "@/lib/types";
 import type { SectionSnapshot } from "@/lib/services/site";
 import { SectionView, type SiteCtx } from "@/components/site/Sections";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function resolveHref(href: string, basePath: string): string {
   if (!href) return basePath || "/";
@@ -64,6 +65,7 @@ export function SiteHeader({
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle scope="site" />
           <a href={resolveHref(branding.primaryCta.href || "/registration", basePath)} className="site-btn hidden !px-4 !py-2 !text-[0.75rem] sm:inline-flex">
             {branding.primaryCta.label || "Register"}
           </a>
