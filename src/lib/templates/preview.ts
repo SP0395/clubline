@@ -40,6 +40,12 @@ export function previewNav(seed: TemplateSeed): NavItem[] {
 
 export function previewBranding(seed: TemplateSeed): Branding {
   const first = seed.name.split(" ")[0];
+  // The header button must point at a page this template actually ships, so the
+  // preview never links to a /registration page the design does not have.
+  const target =
+    seed.pages.find((page) => !page.isHome && ["registration", "join", "contact", "programs", "membership"].includes(page.slug)) ??
+    seed.pages.find((page) => !page.isHome) ??
+    seed.pages.find((page) => page.isHome);
   return {
     logoText: seed.name,
     logoUrl: "",
@@ -52,7 +58,7 @@ export function previewBranding(seed: TemplateSeed): Branding {
       { platform: "Instagram", url: "https://instagram.com" },
       { platform: "Facebook", url: "https://facebook.com" },
     ],
-    primaryCta: { label: "Register", href: "" },
+    primaryCta: { label: "Register", href: target && !target.isHome ? `/${target.slug}` : "" },
   };
 }
 

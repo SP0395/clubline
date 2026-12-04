@@ -11,6 +11,24 @@ export function resolveHref(href: string, basePath: string): string {
   return href.startsWith("/") ? href : `/${href}`;
 }
 
+/**
+ * The header call to action accepts a custom link: an absolute URL, an anchor,
+ * or a path to one of this site's pages. A path pointing at a page the site
+ * does not have falls back to the site home instead of a 404.
+ */
+export function resolveCtaHref(href: string, nav: NavItem[], basePath: string): string {
+  const raw = (href || "").trim();
+  if (!raw) return resolveHref("", basePath);
+  if (/^(https?:|mailto:|tel:)/i.test(raw) || raw.startsWith("#")) return raw;
+
+  const path = raw.startsWith("/") ? raw : `/${raw}`;
+  const normalise = (value: string) => (value && value !== "/" ? value.replace(/\/+$/, "") : "/");
+  const known = nav.some(
+    (item) => normalise(item.href ?? "") === normalise(path) || (item.children ?? []).some((child) => normalise(child.href) === normalise(path)),
+  );
+  return known ? resolveHref(path, basePath) : resolveHref("", basePath);
+}
+
 export function SiteHeader({
   ctx,
   nav,
@@ -66,9 +84,13 @@ export function SiteHeader({
 
         <div className="flex items-center gap-2">
           <ThemeToggle scope="site" />
-          <a href={resolveHref(branding.primaryCta.href || "/registration", basePath)} className="site-btn hidden !px-4 !py-2 !text-[0.75rem] sm:inline-flex">
-            {branding.primaryCta.label || "Register"}
-          </a>
+          {/* Wrapper, not the anchor: `.site-btn` sets its own display, so a
+              `hidden` utility on the anchor itself would be overridden. */}
+          <span className="hidden sm:inline-flex">
+            <a href={resolveCtaHref(branding.primaryCta.href, nav, basePath)} className="site-btn !px-4 !py-2 !text-[0.75rem]">
+              {branding.primaryCta.label || "Register"}
+            </a>
+          </span>
           <details className="relative lg:hidden">
             <summary className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded border" style={{ borderColor: "var(--line)" }} aria-label="Open menu">
               <span className="text-[0.9rem]">☰</span>
@@ -79,7 +101,7 @@ export function SiteHeader({
                   {item.label}
                 </a>
               ))}
-              <a href={resolveHref(branding.primaryCta.href || "/registration", basePath)} className="site-btn mt-1 w-full justify-center !py-2 !text-[0.75rem]">
+              <a href={resolveCtaHref(branding.primaryCta.href, nav, basePath)} className="site-btn mt-1 w-full justify-center !py-2 !text-[0.75rem]">
                 {branding.primaryCta.label || "Register"}
               </a>
             </div>

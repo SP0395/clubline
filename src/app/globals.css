@@ -156,6 +156,21 @@ input[type="color"] {
  * !important is required because the palette is also written as inline
  * custom properties on the same element.
  */
+/*
+ * Phones show the home banner as an uncropped photo card above the copy (see
+ * the hero branch in Sections.tsx), so the section drops its full-bleed
+ * background there instead of cropping the photo into a narrow portrait box.
+ */
+@media (max-width: 639px) {
+  .site-section[data-banner="true"] {
+    background-image: none !important;
+    background-color: var(--bg);
+    color: var(--text) !important;
+    min-height: 0 !important;
+    padding-top: 24px !important;
+  }
+}
+
 html[data-site-mode="light"] .site {
   color-scheme: light;
   --bg: var(--light-bg) !important;

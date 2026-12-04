@@ -157,6 +157,16 @@ export function ClientShell({
             >
               <Icon name="external" size={13} /> View site
             </a>
+            {/* The sidebar link is off-canvas below lg, so the editor needs a
+                top-bar entry point that works at every width. */}
+            <Link
+              href={editorHref}
+              className="inline-flex items-center gap-1.5 rounded-md bg-volt px-2.5 py-1.5 text-[11px] font-bold text-ink transition hover:brightness-105"
+              aria-label="Edit my website"
+            >
+              <Icon name="monitor" size={13} />
+              <span className="hidden sm:inline">Edit website</span>
+            </Link>
             <Link href="/dashboard/settings" className="relative rounded-md border border-edge p-2 text-moss transition hover:text-chalk" aria-label="Notifications">
               <Icon name="bell" size={15} />
               {unread > 0 ? <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-volt px-1 text-[8px] font-bold text-ink">{unread}</span> : null}

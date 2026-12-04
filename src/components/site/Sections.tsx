@@ -344,6 +344,7 @@ export function SectionView({
       id={occurrence === 0 ? anchorFor(section) : `${anchorFor(section)}-${occurrence}`}
       data-section-id={section.id}
       data-section-type={section.type}
+      data-banner={bannerImage ? "true" : undefined}
       className={`site-section ${visibility}`}
       style={{
         ...style,
@@ -382,9 +383,17 @@ function SectionBody({ section, ctx, design, light }: { section: SectionSnapshot
       const onImage = design.background === "image" && Boolean(safeImageUrl(image));
       if (onImage) {
         return (
-          <div className="max-w-[780px]" style={{ color: "#f7faf4" }}>
+          <div className="max-w-[780px]">
+            {/* Phones show the banner photo uncropped above the copy; from sm up it
+                stays behind the copy as the full-bleed banner. */}
+            {safeImageUrl(image) ? (
+              <div className="mb-6 overflow-hidden rounded-[var(--radius)] sm:hidden" style={{ border: "1px solid var(--line)" }}>
+                <Img src={image} alt={`${ctx.tenantName} ${ctx.sport}`} className="aspect-[3/2] w-full object-cover object-center" />
+              </div>
+            ) : null}
+            <div className="text-[color:var(--text)] sm:text-[#f7faf4]">
             {badge ? (
-              <span className="site-badge mb-4" style={{ color: "#fff", borderColor: "rgba(255,255,255,0.45)" }}><Txt ctx={ctx} section={section} field="badge" /></span>
+              <span className="site-badge mb-4" style={{ borderColor: "currentColor" }}><Txt ctx={ctx} section={section} field="badge" /></span>
             ) : null}
             <EyebrowField ctx={ctx} section={section} color="var(--primary)" />
             <Txt
@@ -399,6 +408,7 @@ function SectionBody({ section, ctx, design, light }: { section: SectionSnapshot
             <div className="mt-7 flex flex-wrap gap-3">
               <Btn href={str(section, "ctaHref", "#")} label={str(section, "ctaLabel")} />
               <Btn href={str(section, "secondaryHref", "#")} label={str(section, "secondaryLabel")} ghost />
+            </div>
             </div>
           </div>
         );
@@ -431,7 +441,7 @@ function SectionBody({ section, ctx, design, light }: { section: SectionSnapshot
       if (layout === "poster" && !onImage && safeImageUrl(image)) {
         return (
           <div
-            className="-mx-6 -my-10 flex min-h-[440px] items-end rounded-[inherit] px-6 py-10 sm:-mx-10 sm:px-10"
+            className="-mx-6 -my-10 flex min-h-[360px] items-end rounded-[inherit] px-6 py-10 sm:-mx-10 sm:min-h-[480px] sm:px-10"
             style={{
               backgroundImage: `linear-gradient(90deg, rgba(4,7,9,0.92) 0%, rgba(4,7,9,0.55) 55%, rgba(4,7,9,0.2) 100%), url(${safeImageUrl(image)})`,
               backgroundSize: "cover",
@@ -469,7 +479,7 @@ function SectionBody({ section, ctx, design, light }: { section: SectionSnapshot
             </div>
             {media ? (
               <div className="site-card overflow-hidden" style={{ boxShadow: "0 40px 80px -50px rgba(0,0,0,0.7)" }}>
-                <Img src={image} alt={`${ctx.tenantName} ${ctx.sport} banner`} className="h-[190px] w-full object-cover sm:h-[240px]" />
+                <Img src={image} alt={`${ctx.tenantName} ${ctx.sport} banner`} className="aspect-[16/9] w-full object-cover object-center sm:aspect-[16/10]" />
               </div>
             ) : null}
           </div>
@@ -482,7 +492,7 @@ function SectionBody({ section, ctx, design, light }: { section: SectionSnapshot
             {copy}
             {safeImageUrl(image) ? (
               <div className="site-card mx-auto mt-10 overflow-hidden">
-                <Img src={image} alt={`${ctx.tenantName} ${ctx.sport}`} className="h-[280px] w-full object-cover sm:h-[380px]" />
+                <Img src={image} alt={`${ctx.tenantName} ${ctx.sport}`} className="aspect-[16/10] w-full object-cover object-center sm:aspect-[16/9]" />
               </div>
             ) : null}
           </div>
@@ -494,7 +504,7 @@ function SectionBody({ section, ctx, design, light }: { section: SectionSnapshot
           {copy}
           {safeImageUrl(image) ? (
             <div className="site-card relative overflow-hidden" style={{ boxShadow: "0 40px 80px -50px rgba(0,0,0,0.7)" }}>
-              <Img src={image} alt={`${ctx.tenantName}`} className="h-[280px] w-full object-cover sm:h-[400px]" />
+              <Img src={image} alt={`${ctx.tenantName}`} className="aspect-[4/3] w-full object-cover object-center lg:aspect-[5/4]" />
               {badge ? (
                 <div className="absolute bottom-3 left-3 rounded-md px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em]" style={{ background: "var(--primary)", color: "var(--on-primary)" }}>
                   {badge}

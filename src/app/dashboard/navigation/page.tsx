@@ -85,7 +85,9 @@ export default async function NavigationPage({ searchParams }: { searchParams: P
           <Card title="Header call to action">
             <div className="grid gap-2.5 sm:grid-cols-2">
               <Field label="Button label"><input name="ctaLabel" defaultValue={branding.primaryCta.label} className={inputClass} /></Field>
-              <Field label="Button link"><input name="ctaHref" defaultValue={branding.primaryCta.href} className={inputClass} /></Field>
+              <Field label="Button link" hint="A page path such as /registration, an anchor such as #schedule, or any full https:// link.">
+                <input name="ctaHref" defaultValue={branding.primaryCta.href} className={inputClass} placeholder="/registration" />
+              </Field>
             </div>
           </Card>
 
